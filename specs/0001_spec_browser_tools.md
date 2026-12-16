@@ -191,7 +191,7 @@ and reports what works and what does not, on the host or inside a container.
 | Eval timeout | 10 s, then the result says that the script may still be running | A promise that never resolves must not block the agent. |
 | Eval result | 10,000 characters, then truncated | Same reason. |
 | Logs kept between two `browser_logs` calls | The last 200 entries, 2,000 characters each and 20,000 in total, with a count of dropped ones | A page that logs in a loop, or logs large objects, must not exhaust memory or fill the context. |
-| Screenshot | JPEG, quality 70, viewport or full page capped at 8,000 px high | Readable for a model, at a fraction of a PNG's tokens. |
+| Screenshot | JPEG, quality 70, viewport or full page capped at 8,000 px high; a taller element is refused | Readable for a model, at a fraction of a PNG's tokens. |
 | Managed Chromium download | ~100 MB, once | Size of Playwright's headless shell. |
 
 ## 8. Edge cases

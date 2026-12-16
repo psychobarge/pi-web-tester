@@ -241,3 +241,12 @@ test("aborting a slow navigation leaves the page usable", async (t) => {
   await assert.rejects(p, /Aborted/);
   assert.match(await run("browser_snapshot"), /Title: Signup/);
 });
+
+test("screenshot of an element taller than the limit is refused", async (t) => {
+  if (skip) return t.skip(skip);
+  const page = await s.ensure();
+  await page.setContent(`<button style="height:9000px">Tall</button><button>Small</button>`);
+  const out = await s.report();
+  await assert.rejects(s.screenshot(ref(out, /button "Tall"/)), /9000 px high.*8000/);
+  assert.equal((await s.screenshot(ref(out, /button "Small"/))).mimeType, "image/jpeg");
+});

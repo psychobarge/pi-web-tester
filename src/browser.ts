@@ -326,7 +326,13 @@ export class BrowserSession {
   async screenshot(ref?: string, fullPage?: boolean): Promise<Shot> {
     const page = await this.ensure();
     const common = { type: "jpeg" as const, quality: LIMITS.screenshotQuality };
-    if (ref) return { data: await (await this.locate(ref)).screenshot(common), mimeType: "image/jpeg" };
+    if (ref) {
+      const loc = await this.locate(ref);
+      const height = Math.round((await loc.boundingBox())?.height ?? 0);
+      if (height > LIMITS.screenshotMaxHeight)
+        throw new Error(`${ref} is ${height} px high, the limit is ${LIMITS.screenshotMaxHeight}: use the ref of a smaller element inside it, or fullPage.`);
+      return { data: await loc.screenshot(common), mimeType: "image/jpeg" };
+    }
     let clip;
     if (fullPage) {
       const h = await page.evaluate(() => document.documentElement.scrollHeight).catch(() => 0);
