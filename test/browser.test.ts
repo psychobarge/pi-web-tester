@@ -191,3 +191,12 @@ test("a crashed page is replaced by a fresh browser", async (t) => {
   assert.match(out, /previous page state was lost[\s\S]*Title: Signup/);
   assert.deepEqual((await launched()).map((b) => b.isConnected()), [false, true]);
 });
+
+test("wait_for ignores hidden copies of the text", async (t) => {
+  if (skip) return t.skip(skip);
+  const page = await s.ensure();
+  await page.setContent(`<p hidden>Done</p><p id="x">Done</p>`);
+  assert.match(await s.waitFor({ text: "Done" }), /Done/);
+  await page.evaluate("setTimeout(() => document.querySelector('#x').remove(), 300)");
+  assert.doesNotMatch(await s.waitFor({ textGone: "Done" }), /Done/);
+});

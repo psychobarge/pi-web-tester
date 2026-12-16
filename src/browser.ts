@@ -307,8 +307,9 @@ export class BrowserSession {
     const page = await this.ensure();
     const max = LIMITS.waitMaxS * 1000;
     if (p.seconds !== undefined) await page.waitForTimeout(Math.min(Math.max(p.seconds, 0) * 1000, max));
-    if (p.text) await page.getByText(p.text).first().waitFor({ state: "visible", timeout: max });
-    if (p.textGone) await page.getByText(p.textGone).first().waitFor({ state: "hidden", timeout: max });
+    const visible = (text: string) => page.getByText(text).filter({ visible: true }).first();
+    if (p.text) await visible(p.text).waitFor({ state: "visible", timeout: max });
+    if (p.textGone) await visible(p.textGone).waitFor({ state: "hidden", timeout: max });
     return this.report();
   }
 

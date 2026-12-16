@@ -12,6 +12,7 @@
 - Closing the only tab no longer breaks `browser_snapshot` or leaves a browser running.
 - A crashed page no longer makes every following call fail: the browser restarts and the result says so.
 - `browser_logs` is limited to 20,000 characters (2,000 per entry), so a page that logs large objects no longer fills the context.
+- `browser_wait_for` ignores hidden copies of the text, instead of looking only at the first match.
 
 ## 0.1.0
 
