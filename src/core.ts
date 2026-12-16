@@ -10,6 +10,8 @@ export const LIMITS = {
   evalChars: 10_000,
   noteChars: 1_000, // page title, dialog text, download name
   logEntries: 200,
+  logEntryChars: 2_000,
+  logChars: 20_000,
   screenshotQuality: 70,
   screenshotMaxHeight: 8_000,
 };
@@ -110,6 +112,7 @@ export interface LogEntry {
 export class LogBuffer {
   entries: LogEntry[] = [];
   dropped = 0;
+  private chars = 0;
   private errors = 0;
   private failed = 0;
   private seenErrors = 0;
@@ -122,9 +125,11 @@ export class LogBuffer {
   }
 
   push(e: LogEntry) {
-    this.entries.push(e);
-    if (this.entries.length > this.max) {
-      this.entries.shift();
+    const text = truncate(e.text, LIMITS.logEntryChars, "end of the entry not kept");
+    this.entries.push({ ...e, text });
+    this.chars += text.length;
+    while (this.entries.length > this.max || this.chars > LIMITS.logChars) {
+      this.chars -= this.entries.shift()!.text.length;
       this.dropped++;
     }
     if (e.kind === "request") this.failed++;
@@ -149,6 +154,7 @@ export class LogBuffer {
     const lines = this.entries.map((e) => `[${e.kind} ${e.level}] ${e.text}`);
     if (this.dropped) lines.unshift(`(${this.dropped} older entries dropped)`);
     this.entries = [];
+    this.chars = 0;
     this.dropped = 0;
     return lines.length ? lines.join("\n") : "No console messages, page errors or failed requests.";
   }

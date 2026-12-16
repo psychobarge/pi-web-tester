@@ -79,6 +79,17 @@ test("log buffer: bounded, new-error summary, drain", () => {
   assert.match(b.drain(), /^No console messages/);
 });
 
+test("log buffer: long entries are cut, and the oldest go first when the total is too big", () => {
+  const b = new LogBuffer();
+  for (let i = 0; i < 100; i++) b.push({ kind: "console", level: "log", text: `n${i} ${"x".repeat(50_000)}` });
+  const out = b.drain();
+  assert.ok(out.length < 21_000, String(out.length));
+  assert.match(out, /^\(9\d older entries dropped\)/);
+  assert.match(out, /n99 x/);
+  b.push({ kind: "console", level: "log", text: "short" });
+  assert.equal(b.drain(), "[console log] short"); // the budget starts again after a drain
+});
+
 test("raceAbort stops waiting", async () => {
   const ac = new AbortController();
   const p = raceAbort(new Promise(() => {}), ac.signal);

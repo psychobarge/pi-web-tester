@@ -188,7 +188,7 @@ and reports what works and what does not, on the host or inside a container.
 | `browser_wait_for` maximum | 30 s (a longer `seconds` is cut to 30) | Beyond that, it is a bug to report, not something to wait for. |
 | Outline size | 20,000 characters (~5k tokens), then truncated with "use `browser_snapshot` with a ref to see more" | Keeps one result from filling the context on large pages. |
 | Eval result | 10,000 characters, then truncated | Same reason. |
-| Logs kept between two `browser_logs` calls | The last 200 entries, with a count of dropped ones | A page that logs in a loop must not exhaust memory. |
+| Logs kept between two `browser_logs` calls | The last 200 entries, 2,000 characters each and 20,000 in total, with a count of dropped ones | A page that logs in a loop, or logs large objects, must not exhaust memory or fill the context. |
 | Screenshot | JPEG, quality 70, viewport or full page capped at 8,000 px high | Readable for a model, at a fraction of a PNG's tokens. |
 | Managed Chromium download | ~100 MB, once | Size of Playwright's headless shell. |
 

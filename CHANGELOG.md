@@ -11,6 +11,7 @@
 - Aborting the first browser call while Chromium starts no longer leaves a second browser running.
 - Closing the only tab no longer breaks `browser_snapshot` or leaves a browser running.
 - A crashed page no longer makes every following call fail: the browser restarts and the result says so.
+- `browser_logs` is limited to 20,000 characters (2,000 per entry), so a page that logs large objects no longer fills the context.
 
 ## 0.1.0
 
