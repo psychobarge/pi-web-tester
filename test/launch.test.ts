@@ -75,3 +75,15 @@ test("a refused download is not offered again in the session", async () => {
   assert.equal(asked, 2);
   assert.ok(Object.values(tools).every((t) => t.executionMode === "sequential"));
 });
+
+test("a failed download clears the status line", async (t) => {
+  const tools: Record<string, any> = {};
+  extension({ registerTool: (x: any) => (tools[x.name] = x), registerCommand() {}, on() {} } as any);
+  const { PATH } = process.env;
+  t.after(() => (process.env.PATH = PATH));
+  process.env.PATH = "/nonexistent"; // no `node` to run the installer
+  let status: string | undefined;
+  const ctx = { hasUI: true, ui: { setStatus: (_: string, v?: string) => (status = v), notify() {}, confirm: async () => true } };
+  await assert.rejects(tools.browser_logs.execute("", {}, undefined, undefined, ctx), /Could not run node/);
+  assert.equal(status, undefined);
+});

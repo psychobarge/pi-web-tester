@@ -14,8 +14,11 @@ export default function (pi: ExtensionAPI) {
   };
 
   async function install(ctx: ExtensionContext) {
-    await installChromium(env.headed, (line) => status(ctx, `browser: ${line.slice(0, 80)}`));
-    status(ctx, undefined);
+    try {
+      await installChromium(env.headed, (line) => status(ctx, `browser: ${line.slice(0, 80)}`));
+    } finally {
+      status(ctx, undefined);
+    }
   }
 
   /** Starts the browser on first use (rule 12), offering the download once when none is found (rule 18). */
@@ -188,7 +191,6 @@ export default function (pi: ExtensionAPI) {
           await install(ctx);
           ctx.ui.notify("Chromium installed.", "info");
         } catch (err: any) {
-          status(ctx, undefined);
           ctx.ui.notify(err.message, "error");
         }
       } else {
