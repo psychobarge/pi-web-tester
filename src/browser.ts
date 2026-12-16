@@ -33,30 +33,22 @@ export function environment(env: Env = process.env): Environment {
 
 /** Rule 17: env executable, then Playwright's managed Chromium, then installed Chrome (outside containers). */
 export async function launchBrowser(e: Environment): Promise<{ browser: Browser; label: string }> {
+  const custom = e.env.PI_WEB_TESTER_CHROMIUM;
   const opts = { headless: !e.headed, args: e.args };
   const attempt = async (extra: object, label: string) => {
     try {
       return { browser: await chromium.launch({ ...opts, ...extra }), label };
     } catch (err: any) {
       const msg = String(err?.message ?? err);
-      if (isMissingBrowser(msg)) return undefined;
-      const hint = launchErrorHint(msg);
+      if (!custom && isMissingBrowser(msg)) return undefined;
+      const hint = launchErrorHint(msg) ??
+        (custom && `It may be too old or too new for Playwright ${playwrightVersion()} (expects Chromium ${expectedChromium()}).`);
       throw new Error(`Chromium failed to start (${label}): ${msg.split("\n")[0]}${hint ? `\n${hint}` : ""}`);
     }
   };
-  const custom = e.env.PI_WEB_TESTER_CHROMIUM;
   if (custom) {
     if (!existsSync(custom)) throw new Error(`PI_WEB_TESTER_CHROMIUM points to ${custom}, which does not exist.`);
-    try {
-      return { browser: await chromium.launch({ ...opts, executablePath: custom }), label: custom };
-    } catch (err: any) {
-      const msg = String(err?.message ?? err);
-      throw new Error(
-        `Chromium at ${custom} failed to start: ${msg.split("\n")[0]}\n` +
-          (launchErrorHint(msg) ??
-            `It may be too old or too new for Playwright ${playwrightVersion()} (expects Chromium ${expectedChromium()}).`),
-      );
-    }
+    return (await attempt({ executablePath: custom }, custom))!; // never undefined with a custom path
   }
   const managed = await attempt({}, "Playwright Chromium");
   if (managed) return managed;
