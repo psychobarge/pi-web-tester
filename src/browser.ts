@@ -180,6 +180,10 @@ export class BrowserSession {
       d.accept().catch(() => {});
     });
     p.on("download", (d) => this.notes.push(`The page tried to download "${d.suggestedFilename()}": cancelled.`));
+    // The browser survives a page crash, but the page is unusable: with no tab left, the next call restarts.
+    p.on("crash", () => {
+      if (this.pages.includes(p)) this.pages = [];
+    });
     p.on("close", () => {
       const wasActive = this.page === p;
       this.pages = this.pages.filter((x) => x !== p);

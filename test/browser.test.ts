@@ -178,3 +178,16 @@ test("closing the only tab restarts the browser and leaves none behind", async (
   assert.match(await run("browser_snapshot"), /previous page state was lost/);
   assert.deepEqual((await launched()).map((b) => b.isConnected()), [false, true]);
 });
+
+test("a crashed page is replaced by a fresh browser", async (t) => {
+  if (skip) return t.skip(skip);
+  const { run, launched } = await tools(t);
+  await run("browser_navigate", { url: base });
+  const page = (await launched())[0].contexts()[0].pages()[0];
+  const crashed = page.waitForEvent("crash");
+  page.goto("chrome://crash").catch(() => {});
+  await crashed;
+  const out = await run("browser_navigate", { url: base });
+  assert.match(out, /previous page state was lost[\s\S]*Title: Signup/);
+  assert.deepEqual((await launched()).map((b) => b.isConnected()), [false, true]);
+});

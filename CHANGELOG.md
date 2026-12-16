@@ -6,6 +6,7 @@
 
 - Aborting the first browser call while Chromium starts no longer leaves a second browser running.
 - Closing the only tab no longer breaks `browser_snapshot` or leaves a browser running.
+- A crashed page no longer makes every following call fail: the browser restarts and the result says so.
 
 ## 0.1.0
 

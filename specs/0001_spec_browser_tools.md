@@ -110,7 +110,7 @@ and reports what works and what does not, on the host or inside a container.
     time, never in parallel.
 14. The browser closes when the pi session ends, including on Ctrl-C and when the
     session is switched or reloaded.
-15. If the browser crashed or was closed from outside, the next call starts a new
+15. If the browser or its page crashed, or was closed from outside, the next call starts a new
     one and its result, or its error, says that the page state was lost.
 16. A tool call that the user aborts stops waiting at once. The browser stays
     open.
