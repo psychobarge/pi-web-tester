@@ -5,6 +5,7 @@ export const LIMITS = {
   viewport: { width: 1280, height: 720 },
   navigationMs: 30_000,
   actionMs: 10_000,
+  loadMs: 5_000, // after an action: page load, or new tab
   waitMaxS: 30,
   outlineChars: 20_000,
   evalChars: 10_000,

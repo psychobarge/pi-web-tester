@@ -18,6 +18,7 @@
 - Aborting a slow `browser_navigate` stops the page load, so the next call works.
 - `browser_screenshot` refuses an element taller than 8,000 px, the limit that full-page captures already had.
 - `browser_close` also clears the logs, so an old error is no longer blamed on the next page.
+- A click that opens a new tab waits for it, instead of sometimes returning the old page.
 - The status line is cleared when the Chromium download fails.
 
 ## 0.1.0

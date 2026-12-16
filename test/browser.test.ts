@@ -23,6 +23,7 @@ const HTML = `<!doctype html><title>Signup</title>
 const server = createServer((req, res) => {
   if (req.url === "/") res.writeHead(200, { "content-type": "text/html" }).end(HTML);
   else if (req.url === "/popup") res.writeHead(200, { "content-type": "text/html" }).end("<title>Popup</title><p>In popup</p>");
+  else if (req.url === "/slow-popup") setTimeout(() => res.writeHead(200, { "content-type": "text/html" }).end("<p>In slow popup</p>"), 500);
   else if (req.url === "/slow") server.emit("slow"); // never answers
   else res.writeHead(404).end();
 });
@@ -258,4 +259,20 @@ test("browser_close forgets the logs of the closed browser", async (t) => {
   await run("browser_eval", { expression: "console.error('OLD')" });
   await run("browser_close");
   assert.match(await run("browser_logs"), /No console messages/);
+});
+
+test("waits for a new tab whose server is slow to answer", async (t) => {
+  if (skip) return t.skip(skip);
+  for (const opener of [
+    `<button onclick="window.open('/slow-popup')">Go</button>`,
+    `<a role="button" target="_blank" rel="noopener" href="/slow-popup">Go</a>`,
+  ]) {
+    await s.navigate(base);
+    await (await s.ensure()).setContent(opener);
+    const out = await s.click(ref(await s.report(), /button "Go"/));
+    assert.match(out, /Switched to a new tab/, opener);
+    assert.match(out, /In slow popup/, opener);
+    await (await s.ensure()).close();
+    await s.report(); // takes the "tab closed" note
+  }
 });

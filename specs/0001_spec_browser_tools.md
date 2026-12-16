@@ -185,7 +185,7 @@ and reports what works and what does not, on the host or inside a container.
 | Viewport | 1280 × 720 | A common laptop size. Fixed: the page cannot resize it, even with `browser_eval` (see Deferred). |
 | Navigation timeout | 30 s | Dev servers that compile on the first request are slow. |
 | Action timeout | 10 s | Long enough for animations and lazy rendering, short enough for the agent to get a clear answer. |
-| Wait for the page to load after an action | 5 s, then the outline is returned as it is | A click that opens a slow page must not block the agent. |
+| Wait for the page to load, or for a new tab to answer, after an action | 5 s each, then the outline is returned as it is | A click that opens a slow page must not block the agent. |
 | `browser_wait_for` maximum | 30 s (a longer `seconds` is cut to 30) | Beyond that, it is a bug to report, not something to wait for. |
 | Outline size | 20,000 characters (~5k tokens), then truncated with "use `browser_snapshot` with a ref to see more" | Keeps one result from filling the context on large pages. |
 | Eval timeout | 10 s, then the result says that the script may still be running | A promise that never resolves must not block the agent. |

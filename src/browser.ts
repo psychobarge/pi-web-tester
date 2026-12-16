@@ -97,6 +97,7 @@ export class BrowserSession {
   private notes: string[] = [];
   private lost = false;
   private starting?: Promise<Page>;
+  private opening?: Promise<unknown>;
   label = "";
   logs = new LogBuffer();
 
@@ -141,9 +142,12 @@ export class BrowserSession {
     this.context.setDefaultTimeout(LIMITS.actionMs);
     this.context.setDefaultNavigationTimeout(LIMITS.navigationMs);
     // First page before the listener: the "page" event also fires for newPage().
-    this.track(await this.context.newPage());
+    const first = await this.context.newPage();
+    this.track(first);
+    await this.watchOpening(first);
     this.context.on("page", (p) => {
       this.track(p);
+      this.watchOpening(p).catch(() => {}); // the tab may already be closed
       this.notes.push(`Switched to a new tab opened by the page: ${p.url() || "(loading)"}`);
     });
     if (this.lost) {
@@ -151,6 +155,16 @@ export class BrowserSession {
       this.notes.push("The browser had stopped and was restarted: the previous page state was lost.");
     }
     return this.page!;
+  }
+
+  /** Playwright's "page" event waits for the new tab's server to answer; Chromium says at once that a tab is opening. */
+  private async watchOpening(p: Page) {
+    const context = p.context();
+    const cdp = await context.newCDPSession(p);
+    cdp.on("Page.windowOpen", () => {
+      this.opening = context.waitForEvent("page", { timeout: LIMITS.loadMs }).catch(() => {});
+    });
+    await cdp.send("Page.enable");
   }
 
   private track(p: Page) {
@@ -229,8 +243,10 @@ export class BrowserSession {
 
   /** Rule 4: URL, title, outline, then the new-errors line. */
   async report(): Promise<string> {
+    await this.opening;
+    this.opening = undefined;
     const page = await this.ensure();
-    await page.waitForLoadState("load", { timeout: 5_000 }).catch(() => {});
+    await page.waitForLoadState("load", { timeout: LIMITS.loadMs }).catch(() => {});
     const parts = [...this.drainNotes(), `URL: ${page.url()}`, await this.outline()];
     const summary = this.logs.newSummary();
     if (summary) parts.push(summary);
