@@ -283,6 +283,15 @@ export class BrowserSession {
     return status ? `${status}\n${r}` : r;
   }
 
+  /** A pending navigation blocks every later action on the page. */
+  async stopLoading() {
+    const page = this.page;
+    if (!page) return;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Page.stopLoading");
+    await cdp.detach();
+  }
+
   click(ref: string) {
     return this.act(ref, (l) => l.click());
   }

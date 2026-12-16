@@ -23,6 +23,7 @@ const HTML = `<!doctype html><title>Signup</title>
 const server = createServer((req, res) => {
   if (req.url === "/") res.writeHead(200, { "content-type": "text/html" }).end(HTML);
   else if (req.url === "/popup") res.writeHead(200, { "content-type": "text/html" }).end("<title>Popup</title><p>In popup</p>");
+  else if (req.url === "/slow") server.emit("slow"); // never answers
   else res.writeHead(404).end();
 });
 let base = "";
@@ -226,4 +227,17 @@ test("a click that times out gives the right reason", async (t) => {
   const go = ref(await s.report(), /button "Go"/);
   await page.evaluate("document.querySelector('button').style.visibility = 'hidden'");
   await assert.rejects(s.click(go), /stayed hidden/);
+});
+
+test("aborting a slow navigation leaves the page usable", async (t) => {
+  if (skip) return t.skip(skip);
+  const { run } = await tools(t);
+  await run("browser_navigate", { url: base });
+  const ac = new AbortController();
+  const requested = new Promise((r) => server.once("slow", r));
+  const p = run("browser_navigate", { url: `${base}slow` }, ac.signal);
+  await requested;
+  ac.abort();
+  await assert.rejects(p, /Aborted/);
+  assert.match(await run("browser_snapshot"), /Title: Signup/);
 });

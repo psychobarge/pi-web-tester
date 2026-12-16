@@ -160,7 +160,7 @@ export class LogBuffer {
   }
 }
 
-/** Rule 16: stop waiting when the user aborts, without touching the browser. */
+/** Rule 16: stop waiting when the user aborts. */
 export function raceAbort<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return p;
   if (signal.aborted) {

@@ -115,7 +115,8 @@ and reports what works and what does not, on the host or inside a container.
 15. If the browser or its page crashed, or was closed from outside, the next call starts a new
     one and its result, or its error, says that the page state was lost.
 16. A tool call that the user aborts stops waiting at once. The browser stays
-    open.
+    open. An aborted navigation also stops loading, so that it does not block
+    the next call.
 
 ### Choosing the browser
 

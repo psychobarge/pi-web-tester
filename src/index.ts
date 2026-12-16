@@ -63,7 +63,8 @@ export default function (pi: ExtensionAPI) {
             return run(session, params, ctx);
           })(),
           signal,
-        ).catch((err) => {
+        ).catch(async (err) => {
+          if (signal?.aborted && name === "browser_navigate") await session.stopLoading().catch(() => {});
           if (err instanceof Error) err.message = fenceCallLog(err.message);
           throw err;
         });

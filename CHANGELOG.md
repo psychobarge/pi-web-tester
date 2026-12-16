@@ -15,6 +15,7 @@
 - `browser_wait_for` ignores hidden copies of the text, instead of looking only at the first match.
 - `browser_eval` gives up after 10 s instead of waiting forever for a promise that never resolves.
 - A click on a covered element is no longer reported as hidden when the page's HTML contains the word "hidden".
+- Aborting a slow `browser_navigate` stops the page load, so the next call works.
 
 ## 0.1.0
 
