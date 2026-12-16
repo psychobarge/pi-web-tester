@@ -95,7 +95,7 @@ npm test        # unit tests, plus an integration test when a browser is found
 npm run typecheck
 ```
 
-The spec is in [doc/spec/0001_spec_browser_tools.md](doc/spec/0001_spec_browser_tools.md).
+The spec is in [specs/0001_spec_browser_tools.md](specs/0001_spec_browser_tools.md).
 
 ## Changelog
 
