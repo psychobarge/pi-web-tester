@@ -210,3 +210,20 @@ test("eval gives up on an expression that never ends", async (t) => {
   assert.match(await s.evaluate("new Promise(() => {})"), /did not finish within 0.3 s/);
   assert.match(await s.evaluate("1 + 1"), /\n2\n/);
 });
+
+test("a click that times out gives the right reason", async (t) => {
+  if (skip) return t.skip(skip);
+  const page = await s.ensure();
+  page.setDefaultTimeout(500);
+  t.after(() => page.setDefaultTimeout(LIMITS.actionMs));
+  const reason = async (html: string, pattern: RegExp) => {
+    await page.setContent(html);
+    await assert.rejects(s.click(ref(await s.report(), /button "Go"/)), pattern);
+  };
+  await reason(`<button>Go</button><div class="overflow-hidden" style="position:fixed;inset:0">x</div>`, /another element covers it/);
+  await reason(`<button disabled class="hidden-xs">Go</button>`, /stayed disabled/);
+  await page.setContent("<button>Go</button>");
+  const go = ref(await s.report(), /button "Go"/);
+  await page.evaluate("document.querySelector('button').style.visibility = 'hidden'");
+  await assert.rejects(s.click(go), /stayed hidden/);
+});

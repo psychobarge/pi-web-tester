@@ -222,9 +222,10 @@ export class BrowserSession {
     } catch (err: any) {
       const msg = String(err?.message ?? err);
       if (!/Timeout/i.test(msg)) throw err;
-      const why = /not visible|hidden/i.test(msg) ? "the element stayed hidden"
-        : /not enabled|disabled/i.test(msg) ? "the element stayed disabled"
-        : /intercepts pointer events/i.test(msg) ? "another element covers it"
+      // Whole phrases: the message quotes the page's HTML, where "hidden" or "disabled" may be a class name.
+      const why = /intercepts pointer events/.test(msg) ? "another element covers it"
+        : /element is not visible/.test(msg) ? "the element stayed hidden"
+        : /element is not enabled/.test(msg) ? "the element stayed disabled"
         : "the element never became actionable";
       throw new Error(`Timed out after ${LIMITS.actionMs / 1000} s on ${ref}: ${why}.\n${msg.split("\n").slice(0, 6).join("\n")}`);
     }
