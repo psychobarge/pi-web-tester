@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, test, type TestContext } from "node:test";
 import { chromium } from "playwright-core";
 import { BrowserSession, environment, NoBrowserError } from "../src/browser.ts";
+import { LIMITS } from "../src/core.ts";
 import extension from "../src/index.ts";
 
 const HTML = `<!doctype html><title>Signup</title>
@@ -199,4 +200,13 @@ test("wait_for ignores hidden copies of the text", async (t) => {
   assert.match(await s.waitFor({ text: "Done" }), /Done/);
   await page.evaluate("setTimeout(() => document.querySelector('#x').remove(), 300)");
   assert.doesNotMatch(await s.waitFor({ textGone: "Done" }), /Done/);
+});
+
+test("eval gives up on an expression that never ends", async (t) => {
+  if (skip) return t.skip(skip);
+  const { actionMs } = LIMITS;
+  t.after(() => (LIMITS.actionMs = actionMs));
+  LIMITS.actionMs = 300;
+  assert.match(await s.evaluate("new Promise(() => {})"), /did not finish within 0.3 s/);
+  assert.match(await s.evaluate("1 + 1"), /\n2\n/);
 });

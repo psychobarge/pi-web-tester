@@ -328,10 +328,9 @@ export class BrowserSession {
   /** Evaluated through CDP (not `eval` in the page), so a strict CSP does not block it. */
   async evaluate(expression: string): Promise<string> {
     const page = await this.ensure();
-    let out: string;
-    try {
+    const run = async (): Promise<string> => {
       const handle = await page.evaluateHandle(expression);
-      out = await handle.evaluate((v: any) => {
+      const text = await handle.evaluate((v: any) => {
         if (v === undefined) return "undefined";
         if (typeof Node !== "undefined" && v instanceof Node)
           return `${(v as Element).outerHTML ?? String(v)}\n(note: a DOM node, shown as HTML)`;
@@ -341,10 +340,17 @@ export class BrowserSession {
           return `${String(v)}\n(note: not serializable to JSON, shown with String())`;
         }
       });
-      await handle.dispose().catch(() => {});
-    } catch (err: any) {
-      out = `The expression threw: ${err?.message ?? err}`;
-    }
+      handle.dispose().catch(() => {});
+      return text;
+    };
+    // Playwright has no timeout for evaluate.
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<string>((resolve) => {
+      timer = setTimeout(resolve, LIMITS.actionMs,
+        `The expression did not finish within ${LIMITS.actionMs / 1000} s. It may still be running: if the page no longer responds, call browser_close.`);
+    });
+    const out = await Promise.race([run().catch((err) => `The expression threw: ${err?.message ?? err}`), late]);
+    clearTimeout(timer);
     const parts = [...this.drainNotes(), untrusted("eval result", truncate(out, LIMITS.evalChars, "return a smaller value"))];
     return parts.join("\n");
   }

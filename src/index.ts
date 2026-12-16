@@ -147,7 +147,7 @@ export default function (pi: ExtensionAPI) {
   tool(
     "browser_eval",
     "Browser: eval",
-    "Run a JavaScript expression in the page and return its JSON-serialized result. Promises are awaited.",
+    "Run a JavaScript expression in the page and return its JSON-serialized result. Promises are awaited, 10 s maximum.",
     Type.Object({ expression: Type.String() }),
     (s, p) => s.evaluate(p.expression),
   );
