@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0
+
+First version.
+
+### Added
+
+- `browser_*` tools that let the agent test a web app in an isolated Chromium: navigate, outline with element references, click, type, select, press a key, wait, screenshot, eval, logs and close.
+- Every action returns the updated page outline and a count of new console errors and failed requests.
+- Screenshots go to the model as images, or to a temporary file when it cannot see them.
+- Browser lookup: `PI_WEB_TESTER_CHROMIUM`, then Playwright's Chromium, then Google Chrome outside containers. When none is found, the download is offered.
+- Container support: detection, the Chromium flags it needs, and hints for `localhost` and missing system libraries.
+- `/browser` command: state, `install` and `close`.
