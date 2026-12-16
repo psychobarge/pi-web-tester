@@ -89,8 +89,10 @@ and reports what works and what does not, on the host or inside a container.
    and their text is included in the result of the action that triggered them.
 8. `browser_navigate` accepts only `http:`, `https:` and `file:` URLs. Other
    schemes (`javascript:`, `chrome:`, `data:`...) are refused.
-9. The outline, logs and eval results are page content: each result marks them
-   as untrusted page data, not instructions for the agent.
+9. The title, outline, logs, eval results, dialog texts, download names and
+   Playwright call logs are page content: each result marks them as untrusted
+   page data, not instructions for the agent. The markers carry a random id, so
+   that a page cannot forge the end of the block.
 
 ### Screenshots
 

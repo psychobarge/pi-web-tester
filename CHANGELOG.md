@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Security
+
+- A page can no longer pass its own text off as a message from the tools: the markers around page content carry a random id, and page titles, dialog texts, download names and Playwright call logs are now inside them.
+
 ### Fixed
 
 - Aborting the first browser call while Chromium starts no longer leaves a second browser running.

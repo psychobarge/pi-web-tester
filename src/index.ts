@@ -1,7 +1,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { BrowserSession, environment, installChromium, NoBrowserError, saveShot, type Shot } from "./browser.ts";
-import { raceAbort } from "./core.ts";
+import { fenceCallLog, raceAbort } from "./core.ts";
 
 export default function (pi: ExtensionAPI) {
   const env = environment();
@@ -63,7 +63,10 @@ export default function (pi: ExtensionAPI) {
             return run(session, params, ctx);
           })(),
           signal,
-        );
+        ).catch((err) => {
+          if (err instanceof Error) err.message = fenceCallLog(err.message);
+          throw err;
+        });
         status(ctx, session.page ? `browser: ${session.page.url()}` : undefined);
         // Notes the action did not report itself (snapshot, logs, screenshot), such as a restart (rule 15).
         const notes = session.drainNotes().map((text) => ({ type: "text" as const, text }));
@@ -95,10 +98,7 @@ export default function (pi: ExtensionAPI) {
     "Browser: outline",
     "Return the page outline (accessibility tree as text) with element refs, or only the part under one ref.",
     Type.Object({ ref: Type.Optional(Ref) }),
-    async (s, p) => {
-      const page = s.page!;
-      return `URL: ${page.url()}\nTitle: ${await page.title().catch(() => "")}\n${await s.outline(p.ref)}`;
-    },
+    async (s, p) => `URL: ${s.page!.url()}\n${await s.outline(p.ref)}`,
   );
   tool("browser_click", "Browser: click", "Click an element by ref. Returns the updated outline.", Type.Object({ ref: Ref }), (s, p) => s.click(p.ref));
   tool(

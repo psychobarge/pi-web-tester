@@ -69,7 +69,7 @@ test("navigate, type, select, submit, logs, dialog, screenshot, eval", async (t)
   assert.match(logs, /\[request 404\] GET .*missing\.png/);
 
   out = await s.click(ref(out, /button "Alert"/));
-  assert.match(out, /alert dialog was accepted: "hello"/);
+  assert.match(out, /alert dialog was accepted\.\n--- dialog text .*untrusted.*\nhello\n/);
 
   await assert.rejects(s.click("e9999"), /stale reference/);
 

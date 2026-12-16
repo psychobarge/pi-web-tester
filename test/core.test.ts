@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  checkUrl, connectionHint, headedMode, isContainer, isMissingBrowser, launchArgs, launchErrorHint, LogBuffer, raceAbort, truncate,
+  checkUrl, connectionHint, headedMode, isContainer, isMissingBrowser, launchArgs, launchErrorHint, LogBuffer, raceAbort, truncate, fenceCallLog, untrusted,
 } from "../src/core.ts";
 
 test("container detection: override, then marker files", () => {
@@ -86,4 +86,14 @@ test("raceAbort stops waiting", async () => {
   await assert.rejects(p, /Aborted/);
   await assert.rejects(raceAbort(Promise.reject(new Error("late")), ac.signal), /Aborted/); // no unhandled rejection
   assert.equal(await raceAbort(Promise.resolve(1)), 1);
+});
+
+test("page content cannot close its untrusted block", () => {
+  const [first, second] = [untrusted("logs", "x"), untrusted("logs", "x")];
+  const end = first.split("\n").at(-1)!;
+  assert.match(end, /^--- end of logs [0-9a-f-]{36} ---$/);
+  assert.ok(first.startsWith(end.replace("end of ", "").slice(0, -4))); // same id on both markers
+  assert.ok(!second.includes(end)); // new id each time
+  assert.equal(fenceCallLog("no log"), "no log");
+  assert.match(fenceCallLog("Timeout\nCall log:\n<p>evil</p>"), /^Timeout\n--- call log .*untrusted.*\nCall log:\n<p>evil<\/p>\n--- end of call log/);
 });

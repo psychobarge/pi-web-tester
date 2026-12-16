@@ -176,10 +176,10 @@ export class BrowserSession {
       if (r.status() >= 400) this.logs.push({ kind: "request", level: String(r.status()), text: `${r.request().method()} ${r.url()}` });
     });
     p.on("dialog", (d) => {
-      this.notes.push(`A ${d.type()} dialog was accepted: "${d.message()}"`);
+      this.notes.push(`A ${d.type()} dialog was accepted.\n${untrusted("dialog text", truncate(d.message(), LIMITS.noteChars, "end of the text not shown"))}`);
       d.accept().catch(() => {});
     });
-    p.on("download", (d) => this.notes.push(`The page tried to download "${d.suggestedFilename()}": cancelled.`));
+    p.on("download", (d) => this.notes.push(`The page tried to download a file: cancelled.\n${untrusted("file name", d.suggestedFilename())}`));
     // The browser survives a page crash, but the page is unusable: with no tab left, the next call restarts.
     p.on("crash", () => {
       if (this.pages.includes(p)) this.pages = [];
@@ -235,8 +235,7 @@ export class BrowserSession {
   async report(): Promise<string> {
     const page = await this.ensure();
     await page.waitForLoadState("load", { timeout: 5_000 }).catch(() => {});
-    const parts = [...this.drainNotes(), `URL: ${page.url()}`, `Title: ${await page.title().catch(() => "")}`];
-    parts.push(await this.outline());
+    const parts = [...this.drainNotes(), `URL: ${page.url()}`, await this.outline()];
     const summary = this.logs.newSummary();
     if (summary) parts.push(summary);
     return parts.join("\n");
@@ -248,12 +247,14 @@ export class BrowserSession {
     return n;
   }
 
+  /** The page title, then the outline of the page or of one element. */
   async outline(ref?: string): Promise<string> {
     // Not ensure(): an aborted action still running after close() must not start a browser.
     const target = ref ? await this.locate(ref) : this.page;
     if (!target) throw new Error("The browser stopped during this action. Call browser_navigate to start again.");
+    const title = truncate((await this.page?.title().catch(() => "")) ?? "", LIMITS.noteChars, "end of the title not shown");
     const yaml = await target.ariaSnapshot({ mode: "ai" });
-    return untrusted("page outline", truncate(yaml, LIMITS.outlineChars, "use browser_snapshot with a ref to see more"));
+    return untrusted("page outline", `Title: ${title}\n${truncate(yaml, LIMITS.outlineChars, "use browser_snapshot with a ref to see more")}`);
   }
 
   async navigate(url: string): Promise<string> {
