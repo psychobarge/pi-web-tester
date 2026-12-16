@@ -106,7 +106,7 @@ export class BrowserSession {
   private lost = false;
   private starting?: Promise<Page>;
   label = "";
-  readonly logs = new LogBuffer();
+  logs = new LogBuffer();
 
   readonly env: Environment;
 
@@ -197,6 +197,9 @@ export class BrowserSession {
     this.reset();
     this.lost = false;
     await b?.close().catch(() => {});
+    // Not in reset(): after a crash, the logs say what happened.
+    this.notes = [];
+    this.logs = new LogBuffer();
   }
 
   private reset() {

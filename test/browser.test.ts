@@ -250,3 +250,12 @@ test("screenshot of an element taller than the limit is refused", async (t) => {
   await assert.rejects(s.screenshot(ref(out, /button "Tall"/)), /9000 px high.*8000/);
   assert.equal((await s.screenshot(ref(out, /button "Small"/))).mimeType, "image/jpeg");
 });
+
+test("browser_close forgets the logs of the closed browser", async (t) => {
+  if (skip) return t.skip(skip);
+  const { run } = await tools(t);
+  await run("browser_navigate", { url: base });
+  await run("browser_eval", { expression: "console.error('OLD')" });
+  await run("browser_close");
+  assert.match(await run("browser_logs"), /No console messages/);
+});

@@ -5,7 +5,7 @@ import { fenceCallLog, raceAbort } from "./core.ts";
 
 export default function (pi: ExtensionAPI) {
   const env = environment();
-  let session = new BrowserSession(env);
+  const session = new BrowserSession(env);
   let warnedHeaded = false;
   let declined = false;
 
@@ -207,7 +207,6 @@ export default function (pi: ExtensionAPI) {
   // Rule 14. Playwright also kills the browsers it launched when the process exits.
   pi.on("session_shutdown", async () => {
     await session.close();
-    session = new BrowserSession(env);
     declined = false;
   });
 }

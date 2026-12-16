@@ -17,6 +17,7 @@
 - A click on a covered element is no longer reported as hidden when the page's HTML contains the word "hidden".
 - Aborting a slow `browser_navigate` stops the page load, so the next call works.
 - `browser_screenshot` refuses an element taller than 8,000 px, the limit that full-page captures already had.
+- `browser_close` also clears the logs, so an old error is no longer blamed on the next page.
 
 ## 0.1.0
 
