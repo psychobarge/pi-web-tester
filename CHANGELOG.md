@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Aborting the first browser call while Chromium starts no longer leaves a second browser running.
+
 ## 0.1.0
 
 First version.

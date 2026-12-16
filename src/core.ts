@@ -148,7 +148,10 @@ export class LogBuffer {
 /** Rule 16: stop waiting when the user aborts, without touching the browser. */
 export function raceAbort<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return p;
-  if (signal.aborted) return Promise.reject(new Error("Aborted by the user."));
+  if (signal.aborted) {
+    p.catch(() => {}); // nobody waits for it any more: its failure must not crash the process
+    return Promise.reject(new Error("Aborted by the user."));
+  }
   return new Promise<T>((resolve, reject) => {
     const onAbort = () => reject(new Error("Aborted by the user."));
     signal.addEventListener("abort", onAbort, { once: true });

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { after, before, test } from "node:test";
+import { after, before, test, type TestContext } from "node:test";
 import { chromium } from "playwright-core";
 import { BrowserSession, environment, NoBrowserError } from "../src/browser.ts";
 import extension from "../src/index.ts";
@@ -123,4 +123,49 @@ test("every tool reports a restart, even those that do not return an outline", a
   }
   await crash();
   await assert.rejects(run("browser_click", { ref: "e2" }), /state was lost[\s\S]*stale reference/);
+});
+
+/** The extension's tools with a fake pi. `launched` holds every browser started through them. */
+async function tools(t: TestContext) {
+  const registered: Record<string, any> = {};
+  const on: Record<string, () => Promise<void>> = {};
+  extension({
+    registerTool: (x: any) => (registered[x.name] = x),
+    registerCommand() {},
+    on: (name: string, f: any) => (on[name] = f),
+  } as any);
+  const launch = t.mock.method(chromium, "launch");
+  const ctx = { hasUI: false, model: { input: ["image"] } };
+  const launched = () => Promise.all(launch.mock.calls.map((c) => c.result!));
+  t.after(async () => {
+    await on.session_shutdown();
+    for (const b of await launched()) await b.close();
+  });
+  return {
+    launched,
+    run: async (name: string, params = {}, signal?: AbortSignal): Promise<string> =>
+      (await registered[name].execute("", params, signal, undefined, ctx)).content.map((c: any) => c.text ?? "").join("\n"),
+  };
+}
+
+test("aborting the first call while the browser starts leaves no extra browser", async (t) => {
+  if (skip) return t.skip(skip);
+  const { run, launched } = await tools(t);
+  const abortedStart = async () => {
+    const ac = new AbortController();
+    const p = run("browser_navigate", { url: base }, ac.signal);
+    ac.abort();
+    await assert.rejects(p, /Aborted/);
+  };
+  await abortedStart();
+  await run("browser_logs");
+  assert.equal((await launched()).length, 1);
+  await run("browser_close");
+
+  await abortedStart();
+  await run("browser_close");
+  await new Promise((r) => setTimeout(r, 300)); // the aborted call must not start one again
+  const all = await launched();
+  assert.equal(all.length, 2);
+  assert.ok(all.every((b) => !b.isConnected()));
 });

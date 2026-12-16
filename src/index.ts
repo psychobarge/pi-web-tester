@@ -19,7 +19,7 @@ export default function (pi: ExtensionAPI) {
   }
 
   /** Starts the browser on first use (rule 12), offering the download once when none is found (rule 18). */
-  async function ready(ctx: ExtensionContext) {
+  async function ready(ctx: ExtensionContext, signal?: AbortSignal) {
     if (session.open) return;
     if (env.headedIgnored && !warnedHeaded && ctx.hasUI) {
       warnedHeaded = true;
@@ -40,6 +40,7 @@ export default function (pi: ExtensionAPI) {
         throw err;
       }
       await install(ctx);
+      signal?.throwIfAborted();
       await session.ensure();
     }
   }
@@ -57,7 +58,8 @@ export default function (pi: ExtensionAPI) {
       async execute(_id, params, signal, _onUpdate, ctx) {
         const out = await raceAbort(
           (async () => {
-            await ready(ctx);
+            await ready(ctx, signal);
+            signal?.throwIfAborted();
             return run(session, params, ctx);
           })(),
           signal,

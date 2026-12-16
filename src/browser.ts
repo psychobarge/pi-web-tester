@@ -104,6 +104,7 @@ export class BrowserSession {
   private pages: Page[] = [];
   private notes: string[] = [];
   private lost = false;
+  private starting?: Promise<Page>;
   label = "";
   readonly logs = new LogBuffer();
 
@@ -122,6 +123,12 @@ export class BrowserSession {
 
   async ensure(): Promise<Page> {
     if (this.browser && this.page) return this.page;
+    // Shared: an aborted call leaves its start running, and the next call or close() must find it.
+    this.starting ??= this.start().finally(() => (this.starting = undefined));
+    return this.starting;
+  }
+
+  private async start(): Promise<Page> {
     const { browser, label } = await launchBrowser(this.env);
     this.browser = browser;
     this.label = label;
@@ -174,6 +181,7 @@ export class BrowserSession {
   }
 
   async close() {
+    await this.starting?.catch(() => {});
     const b = this.browser;
     this.reset();
     this.lost = false;
@@ -230,8 +238,9 @@ export class BrowserSession {
   }
 
   async outline(ref?: string): Promise<string> {
-    const page = await this.ensure();
-    const target = ref ? await this.locate(ref) : page;
+    // Not ensure(): an aborted action still running after close() must not start a browser.
+    const target = ref ? await this.locate(ref) : this.page;
+    if (!target) throw new Error("The browser stopped during this action. Call browser_navigate to start again.");
     const yaml = await target.ariaSnapshot({ mode: "ai" });
     return untrusted("page outline", truncate(yaml, LIMITS.outlineChars, "use browser_snapshot with a ref to see more"));
   }

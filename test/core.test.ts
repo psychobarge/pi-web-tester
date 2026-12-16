@@ -84,5 +84,6 @@ test("raceAbort stops waiting", async () => {
   const p = raceAbort(new Promise(() => {}), ac.signal);
   ac.abort();
   await assert.rejects(p, /Aborted/);
+  await assert.rejects(raceAbort(Promise.reject(new Error("late")), ac.signal), /Aborted/); // no unhandled rejection
   assert.equal(await raceAbort(Promise.resolve(1)), 1);
 });
