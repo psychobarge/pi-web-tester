@@ -20,7 +20,7 @@ export default function (pi: ExtensionAPI) {
 
   /** Starts the browser on first use (rule 12), offering the download once when none is found (rule 18). */
   async function ready(ctx: ExtensionContext, signal?: AbortSignal) {
-    if (session.open) return;
+    if (session.page) return;
     if (env.headedIgnored && !warnedHeaded && ctx.hasUI) {
       warnedHeaded = true;
       ctx.ui.notify("PI_WEB_TESTER_HEADED=1 ignored: no display here (container or no DISPLAY). Running headless.", "warning");

@@ -169,3 +169,12 @@ test("aborting the first call while the browser starts leaves no extra browser",
   assert.equal(all.length, 2);
   assert.ok(all.every((b) => !b.isConnected()));
 });
+
+test("closing the only tab restarts the browser and leaves none behind", async (t) => {
+  if (skip) return t.skip(skip);
+  const { run, launched } = await tools(t);
+  await run("browser_navigate", { url: base });
+  await (await launched())[0].contexts()[0].pages()[0].close();
+  assert.match(await run("browser_snapshot"), /previous page state was lost/);
+  assert.deepEqual((await launched()).map((b) => b.isConnected()), [false, true]);
+});

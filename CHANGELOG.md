@@ -5,6 +5,7 @@
 ### Fixed
 
 - Aborting the first browser call while Chromium starts no longer leaves a second browser running.
+- Closing the only tab no longer breaks `browser_snapshot` or leaves a browser running.
 
 ## 0.1.0
 

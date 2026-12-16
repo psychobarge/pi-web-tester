@@ -129,6 +129,13 @@ export class BrowserSession {
   }
 
   private async start(): Promise<Page> {
+    if (this.browser) {
+      // Still running, but with no tab left.
+      const old = this.browser;
+      this.reset();
+      this.lost = true;
+      await old.close().catch(() => {});
+    }
     const { browser, label } = await launchBrowser(this.env);
     this.browser = browser;
     this.label = label;
