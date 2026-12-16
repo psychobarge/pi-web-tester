@@ -74,14 +74,10 @@ export function fenceCallLog(message: string): string {
 /** Rule 24. */
 export function connectionHint(message: string, url: string, container: boolean): string | undefined {
   if (!container || !/ERR_CONNECTION_REFUSED/.test(message)) return undefined;
-  let host = "";
-  try {
-    host = new URL(url).hostname;
-  } catch {}
-  if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) return undefined;
-  const port = new URL(url).port || "<port>";
+  const { hostname, port } = new URL(url); // already validated by checkUrl
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(hostname)) return undefined;
   return (
-    `localhost is the container. If the server runs on your host, use http://host.docker.internal:${port}. ` +
+    `localhost is the container. If the server runs on your host, use http://host.docker.internal:${port || "<port>"}. ` +
     "On Linux, start the container with --add-host=host.docker.internal:host-gateway."
   );
 }
